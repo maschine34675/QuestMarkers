@@ -15,10 +15,14 @@
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
-    <AssemblyVersion>1.4.0</AssemblyVersion>
+    <AssemblyVersion>2.0.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>
     <Configurations>Debug;Release</Configurations>
+    <!-- Spt50\ holds the SPT 5.0 project, which compiles these sources with its own references. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Spt50\**</DefaultItemExcludes>
+    <!-- Every build is copied into the SPT install it sits in; -p:DeployToSpt=false skips that. -->
+    <DeployToSpt Condition="'$(DeployToSpt)' == ''">true</DeployToSpt>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
@@ -40,10 +44,6 @@
          reads game state, so only what the code actually touches is bound. -->
     <Reference Include="BepInEx">
       <HintPath>..\..\BepInEx\core\BepInEx.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Anvil-WebOverlay">
-      <HintPath>..\..\BepInEx\plugins\Anvil-WebOverlay\Anvil-WebOverlay.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="Assembly-CSharp">
@@ -68,6 +68,27 @@
       <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- The markers are drawn with Unity's interface system. -->
+    <Reference Include="UnityEngine.UI">
+      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextCoreFontEngineModule">
+      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.TextCoreFontEngineModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>false</Private>
@@ -79,20 +100,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="web\markers.html">
-      <LogicalName>QuestMarkers.markers.html</LogicalName>
-    </EmbeddedResource>
     <!-- Chakra Petch (SIL OFL 1.1), bundled unchanged; see
-         web/FONT-SOURCES.md for provenance and checksums. -->
-    <EmbeddedResource Include="web\ChakraPetch-Regular.ttf">
+         font/FONT-SOURCES.md for provenance and checksums. -->
+    <EmbeddedResource Include="font\ChakraPetch-Regular.ttf">
       <LogicalName>QuestMarkers.font.ttf</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="web\ChakraPetch-LICENSE.txt">
+    <EmbeddedResource Include="font\ChakraPetch-LICENSE.txt">
       <LogicalName>QuestMarkers.font-license.txt</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(DeployToSpt)' == 'true'">
     <Exec Command="copy &quot;$(TargetPath)&quot; &quot;$(ProjectDir)\..\..\BepInEx\plugins\$(TargetFileName)&quot;" />
   </Target>
 
@@ -102,7 +120,7 @@
     <PropertyGroup>
       <PackageRoot>$(ProjectDir)obj\package\</PackageRoot>
       <PackagePluginDir>$(PackageRoot)BepInEx\plugins\</PackagePluginDir>
-      <ReleaseZipPath>$(ProjectDir)artifacts\maschine-QuestMarkers-$(AssemblyVersion).zip</ReleaseZipPath>
+      <ReleaseZipPath>$(ProjectDir)artifacts\maschine-QuestMarkers-$(AssemblyVersion)-SPT4.1.zip</ReleaseZipPath>
     </PropertyGroup>
     <RemoveDir Directories="$(PackageRoot)" />
     <MakeDir Directories="$(PackagePluginDir);$(ProjectDir)artifacts" />

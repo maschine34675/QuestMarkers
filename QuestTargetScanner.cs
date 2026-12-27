@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using Comfort.Common;
 using EFT;
 using EFT.CameraControl;
@@ -158,10 +157,20 @@ namespace QuestMarkers
                     || !quest.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out ConditionCollection conditions)
                     || conditions == null)
                     continue;
-                string label = escape(quest.Template?.Name ?? "Quest");
+                string label = nameOf(quest);
                 foreach (Condition condition in conditions)
                     addCondition(quest, condition, label);
             }
+        }
+
+        private static string nameOf(Quest quest)
+        {
+            string name = quest.Template?.Name;
+#if SPT50
+            if (string.IsNullOrEmpty(name) && quest is MainQuest chapter)
+                name = chapter.Name;
+#endif
+            return string.IsNullOrEmpty(name) ? "Quest" : name;
         }
 
         private void addCondition(Quest quest, Condition condition, string label)
@@ -178,13 +187,13 @@ namespace QuestMarkers
                 switch (condition)
                 {
                     case ConditionLeaveItemAtLocation leave:
-                        addZone(condition, leave.zoneId, label, "plant");
+                        addZones(leave, label, "plant");
                         break;
                     case ConditionPlaceBeacon beacon:
-                        addZone(condition, beacon.zoneId, label, "beacon");
+                        addZones(beacon, label, "beacon");
                         break;
                     case ConditionZone zone:
-                        addZone(condition, zone.zoneId, label, "zone");
+                        addZones(zone, label, "zone");
                         break;
                     case ConditionLaunchFlare flare:
                         addZone(condition, flare.zoneID, label, "flare");
@@ -240,7 +249,11 @@ namespace QuestMarkers
         private bool isDone(Quest quest, Condition condition)
         {
             if (condition.IsNecessary && quest.CompletedConditions != null
+#if SPT50
+                && !quest.CompletedConditions.Contains(condition))
+#else
                 && !quest.CompletedConditions.Contains(condition.id))
+#endif
                 return false;
             try
             {
@@ -251,6 +264,16 @@ namespace QuestMarkers
                 return false;
             }
         }
+        private void addZones(ConditionZone condition, string label, string kind)
+        {
+#if SPT50
+            if (condition.zoneIds != null)
+                foreach (string id in condition.zoneIds)
+                    addZone(condition, id, label, kind);
+#else
+            addZone(condition, condition.zoneId, label, kind);
+#endif
+        }
 
         private void addZone(Condition condition, string zoneId, string label, string kind)
         {
@@ -260,10 +283,10 @@ namespace QuestMarkers
                 return;
             targets.Add(new MarkerTarget
             {
-                Id = escape("z:" + condition.id + ":" + zoneId),
+                Id = "z:" + condition.id + ":" + zoneId,
                 Position = position,
                 Label = label,
-                Kind = escape(kind),
+                Kind = kind,
                 Quest = true,
             });
         }
@@ -281,7 +304,7 @@ namespace QuestMarkers
                 questExits.Add((exitName, targets.Count));
                 targets.Add(new MarkerTarget
                 {
-                    Id = escape("x:" + condition.id + ":" + exitName),
+                    Id = "x:" + condition.id + ":" + exitName,
                     Position = boundsFor(point).center,
                     Label = label,
                     Kind = "exit",
@@ -351,9 +374,9 @@ namespace QuestMarkers
                 return;
             targets.Add(new MarkerTarget
             {
-                Id = escape("e:" + name),
+                Id = "e:" + name,
                 Position = boundsFor(point).center,
-                Label = escape(name.Localized()),
+                Label = name.Localized(),
                 Kind = "extract",
                 State = state,
             });
@@ -448,7 +471,7 @@ namespace QuestMarkers
                     continue;
                 targets.Add(new MarkerTarget
                 {
-                    Id = escape("i:" + loot.ItemId),
+                    Id = "i:" + loot.ItemId,
                     Position = loot.transform.position,
                     Label = label,
                     Kind = "item",
@@ -482,33 +505,6 @@ namespace QuestMarkers
             zonesScanned = zonesById.Count > 0 || zoneScanAttempts >= 10;
             logDebug("Zone scan found " + zonesById.Count + " trigger ids in "
                 + scannedSceneCount + " scenes (attempt " + zoneScanAttempts + ").");
-        }
-        private static string escape(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-                return "";
-            bool clean = true;
-            foreach (char c in text)
-            {
-                if (c == '"' || c == '\\' || c < ' ')
-                {
-                    clean = false;
-                    break;
-                }
-            }
-            if (clean)
-                return text;
-            var sb = new StringBuilder(text.Length + 8);
-            foreach (char c in text)
-            {
-                if (c == '"' || c == '\\')
-                    sb.Append('\\').Append(c);
-                else if (c < ' ')
-                    sb.Append(' ');
-                else
-                    sb.Append(c);
-            }
-            return sb.ToString();
         }
 
         private static Bounds boundsFor(Component trigger)

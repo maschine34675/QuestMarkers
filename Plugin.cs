@@ -5,12 +5,21 @@ using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using UnityEngine;
+#if SPT50
+using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
+#endif
 
 namespace QuestMarkers
 {
-    [BepInPlugin("com.maschine.QuestMarkers", "maschine-QuestMarkers", "1.4.0")]
-    [BepInDependency(WebOverlay.Branding.PluginGuid, WebOverlay.Branding.PluginVersion)]
+    [BepInPlugin("com.maschine.QuestMarkers", "maschine-QuestMarkers", "2.0.0")]
+#if SPT50
+    [BepInDependency("com.sptushonka.core", ">=5.0.0")]
+    public class Plugin : BasePlugin
+#else
     public class Plugin : BaseUnityPlugin
+#endif
     {
         private ConfigEntry<bool> autoShow;
         private ConfigEntry<KeyboardShortcut> toggleKey;
@@ -35,8 +44,22 @@ namespace QuestMarkers
         private float shownSeconds;
         private bool peeking;
         private bool secondKeyPeek;
-        private bool clearPending;
         private int pushedFrame = -1;
+
+#if SPT50
+        private ManualLogSource Logger => this.Log;
+
+        public override void Load()
+        {
+            this.Awake();
+            PluginDriver.Owner = this;
+            this.AddComponent<PluginDriver>();
+        }
+
+        internal void DriverUpdate() => this.Update();
+
+        internal void DriverDestroy() => this.OnDestroy();
+#endif
 
         private void Awake()
         {
@@ -106,7 +129,7 @@ namespace QuestMarkers
                     new AcceptableValueRange<float>(25f, 1000f)));
             gameFont = this.Config.Bind("Display", "Use the bundled font", true,
                 Tagged("Use The Bundled Font", 10,
-                    "Label the markers in Chakra Petch, a squarish technical typeface that suits the game better than the Windows one. Turn this off for the plain interface font."));
+                    "Label the markers in Chakra Petch, a squarish technical typeface. Turn this off for the font the game uses in its own interface."));
             this.Logger.LogInfo("Marker labels use Chakra Petch (c) 2018 The Chakra Petch Project Authors, "
                 + "SIL Open Font License 1.1 - https://scripts.sil.org/OFL");
 
@@ -123,6 +146,7 @@ namespace QuestMarkers
                 wasInRaid = inRaid;
                 if (inRaid)
                 {
+                    hud.GameFont = gameFont.Value;
                     hud.Show();
                     if (autoShow.Value)
                         startPeek(false);
@@ -149,7 +173,7 @@ namespace QuestMarkers
                     press(true);
             }
 
-            if (!peeking || !hud.IsVisible)
+            if (!peeking)
                 return;
             if (autoHideSeconds.Value > 0f)
             {
@@ -194,23 +218,15 @@ namespace QuestMarkers
             peeking = true;
             shownSeconds = 0f;
             nextScan = 0f;
-            if (!hud.IsVisible)
-                hud.Show();
         }
-
-        private void endPeek()
-        {
-            peeking = false;
-            clearPending = true;
-        }
+        private void endPeek() => peeking = false;
         private void project()
         {
-            if (pushedFrame == Time.frameCount || hud == null || !hud.IsVisible || !scanner.InRaid)
+            if (pushedFrame == Time.frameCount || hud == null || !scanner.InRaid)
                 return;
-            if (!peeking && !clearPending)
+            if (!peeking && !hud.IsBusy)
                 return;
             pushedFrame = Time.frameCount;
-            clearPending = false;
             hud.Push(scanner.Camera,
                 peeking && scanner.ShouldShowMarkers ? scanner.Targets : noTargets,
                 maxMarkers.Value, maxDistance.Value);

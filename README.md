@@ -22,8 +22,10 @@ airdrops and the BTR can be marked too.
   per keypress and then fade out again (configurable, including "stay").
 - **Only what is still open.** Completed conditions disappear, picked-up
   quest items too. Objectives of other maps never show.
-- **Click-through glass.** The HUD ignores mouse and keyboard entirely; the
-  game stays fully playable while it is visible.
+- **Part of the game's picture.** The markers are drawn by the game itself,
+  in the same frame as the world behind them, so they do not trail it when you
+  turn. The raid interface and the inventory lie on top of them, and they take
+  no mouse or keyboard input.
 - **Your extracts too.** The extracts this raid gives you - the same list
   the game shows on the exfil panel - appear as diamonds, so they never pass
   for a quest objective: green when open, amber and pulsing while a
@@ -39,7 +41,7 @@ airdrops and the BTR can be marked too.
   rides along with them: a cyan parachute on each airdrop crate from the
   moment it leaves the plane, all the way down and after it has landed, and a
   red armoured car on the BTR while it is out on its route on Woods and
-  Streets.
+  Streets, and on Lighthouse too.
 - **Honest when the picture lies.** While aiming through a magnified optic
   (whose lens renders its own camera) the markers fade out instead of
   pointing at wrong pixels. A scav gets extract markers but no quest
@@ -47,20 +49,18 @@ airdrops and the BTR can be marked too.
 
 ## Requirements and compatibility
 
-- SPT 4.1 (client mod only, nothing to install server-side).
-- [Anvil-WebOverlay](https://sp-mod.com/mod/2879/weboverlay) library 1.11.0 or
-  newer (hard dependency) and the Microsoft WebView2 runtime it needs -
-  current Windows 10/11 already includes it.
-- Borderless windowed or windowed mode (exclusive fullscreen cannot show an
-  overlay over the game).
+- SPT 5.0 (client mod only, nothing to install server-side). This version does
+  not run on SPT 4.1: use version 1.4.0 there. Settings and the config file
+  are the same.
+- No other mod is needed, and every screen mode works, exclusive fullscreen
+  included.
 - Fika: not tested. The mod only reads the local player's quest data and
   draws locally, so it is expected to work, but that is unverified.
 
 ## Installation
 
-Extract the release zip over your SPT folder; it places the single file
-`BepInEx/plugins/maschine-QuestMarkers.dll`. Install the Anvil-WebOverlay zip
-first if you do not have it yet.
+Extract the zip over your SPT folder; it places the single file
+`BepInEx/plugins/maschine-QuestMarkers.dll`.
 
 ## Usage and default controls
 
@@ -97,7 +97,7 @@ The options below are named as the F12 settings menu shows them; the keys in
 | Display | Marker Size | 1.8 | Overall size of the markers. |
 | Display | Size At Distance | 0.5 | How large a far marker is compared to a close one; 1 makes every marker the same size. |
 | Display | Distance For Smallest Size (m) | 250 m | Where that smallest size is reached. |
-| Display | Use The Bundled Font | on | Label the markers in Chakra Petch, a squarish technical face that suits the game better than the Windows one. |
+| Display | Use The Bundled Font | on | Label the markers in Chakra Petch, a squarish technical face. Off: the font the game uses in its own interface. |
 
 ## Known limitations
 
@@ -125,12 +125,14 @@ The options below are named as the F12 settings menu shows them; the keys in
   labelled in English, as the game has no on-screen name of its own for them.
 - Quest items inside containers are only known to the game once the
   container has been opened, so their marker can appear late.
-- Driver-level frame generation (AMD Fluid Motion Frames, Lossless Scaling,
-  NVIDIA Smooth Motion) can stutter while the markers are up: any window
-  over the game changes how Windows presents the game's frames, and the
-  frame generator's pacing suffers, at an unchanged frame rate. Reported on
-  AMD Fluid Motion Frames 2.1 and gone with that setting off; upscaling
-  without frame generation is unaffected.
+- *Capacity Check*, *Signal - Part 3* and *Spa Tour - Part 2* get no
+  marker. These quests are retired: a new SPT 5.0.0 profile cannot get them,
+  and in a profile that still has them the game offers nothing to do at their
+  spots. The new objective type of the story chapters that waits for something
+  to happen, such as using a terminal, gets none either: it names an event,
+  not a place.
+- The markers are part of the game's picture, so they also appear in
+  screenshots, recordings and streams of the game.
 
 ## Support
 
@@ -138,12 +140,28 @@ Please include your exact SPT and mod versions, what you expected, what
 happened instead, and the client log
 (`BepInEx/LogOutput.log`) when reporting a problem.
 
+## Building
+
+The SPT 4.1 project takes its references from the SPT install this folder sits
+in (`<SPT>\Development\QuestMarkers`) and copies the DLL to that install's
+`BepInEx\plugins`; `-p:DeployToSpt=false` skips the copy. A Release build of
+either project also writes its zip to `artifacts\`; only the SPT 5.0 one is
+released.
+
+The SPT 5.0 build is a project of its own that compiles the same sources:
+
+```
+dotnet build Spt50\QuestMarkers50.csproj -c Release
+```
+
+It needs the .NET 10 SDK and gets the game and loader references from NuGet.
+It copies nothing by default; `-p:Deploy50=true` puts the DLL into an SPT 5.0
+install next to the 4.1 one (`-p:SPT50Path=...` for another place).
+
 ## License, credits, third-party
 
-MIT. Renders through the [Anvil-WebOverlay](https://github.com/maschine34675/WebOverlay)
-library. The quest-condition walk follows the approach proven by the
-DynamicMaps and GTFO mods (both MIT) - thanks to their authors; no code was
-copied.
+MIT. The quest-condition walk follows the approach proven by the DynamicMaps
+and GTFO mods (both MIT) - thanks to their authors; no code was copied.
 
 The markers are labelled in **Chakra Petch** by Cadson Demak, redistributed
 unchanged under the SIL Open Font License 1.1. Rather than leaving a text
@@ -151,5 +169,8 @@ file in your plugins folder, both the font and its full licence live inside
 the plugin: the notice is in the assembly's copyright field, which Windows
 shows under *Properties - Details - Copyright*, the licence text is an
 embedded resource named `QuestMarkers.font-license.txt`, and the plugin
-names the font in the log at startup. `web/FONT-SOURCES.md` records where the
-file came from, its upstream commit and its checksum.
+names the font in the log at startup. The game can read a typeface from a file
+only, so the plugin puts a copy of it into `BepInEx/cache`; characters Chakra
+Petch does not have, such as Cyrillic, come from the game's own font.
+`font/FONT-SOURCES.md` records where the file came from, its upstream commit
+and its checksum.

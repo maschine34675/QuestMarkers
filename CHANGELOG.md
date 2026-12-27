@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+## [2.0.0]
+
+### Forge version notes
+
+- For SPT 5.0. On SPT 4.1 stay on version 1.4.0.
+- **No other mod needed any more.** The game draws the markers itself now, so
+  Anvil-WebOverlay and the WebView2 runtime are not required - remove
+  Anvil-WebOverlay if no other mod of yours uses it. The markers look the same,
+  no longer trail the world when you turn, lie below the raid interface, and
+  show in exclusive fullscreen too.
+- The markers are part of the game's picture and therefore appear in
+  screenshots, recordings and streams.
+
+### Added
+
+- A build for **SPT 5.0** (`Spt50/QuestMarkers50.csproj`), from the same
+  sources as the SPT 4.1 one.
+- On SPT 5.0 a plant or beacon objective can name several zones, any of which
+  will do; each of them gets its marker.
+- On SPT 5.0 a story chapter's objectives carry the chapter's name. The quest
+  template of a chapter has none, so the name comes from the chapter itself.
+
+### Changed
+
+- The game draws the markers itself now (Unity UI and TextMeshPro), where a
+  transparent web page in a window above the game did before. They are placed
+  and shown in the same frame as the world, the raid interface and the
+  inventory cover them, and exclusive fullscreen works. The look is the same.
+- **Anvil-WebOverlay and the WebView2 runtime are no longer needed.**
+- The markers now appear in screenshots and recordings of the game.
+- The pins, icons, arrows and panels are drawn at runtime from distance
+  functions, one texture per kind, state and pixel size (`MarkerArt`), at most
+  about 1.5 ms of it per frame.
+- Turning *Use The Bundled Font* off now gives the font the game writes its own
+  interface in, where it used to be a Windows one.
+- The zips a build writes are named for their SPT version, `-SPT4.1` and
+  `-SPT5.0`; the DLL inside has the same name in both. This release is for
+  SPT 5.0 only.
+- `-p:DeployToSpt=false` builds the SPT 4.1 project without copying the DLL
+  into the install.
+
 ## [1.4.0]
 
 ### Forge version notes
